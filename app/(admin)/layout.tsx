@@ -12,35 +12,13 @@ export default async function AdminLayout({
 }) {
   const session = await auth();
 
-  // Debug logging
-  console.log("[AdminLayout] Session check:", {
-    hasSession: !!session,
-    hasUser: !!session?.user,
-    role: session?.user?.role,
-    email: session?.user?.email,
-  });
-
   if (!session?.user) {
-    console.log(
-      "[AdminLayout] No session — redirecting to /login"
-    );
-
     redirect("/login");
   }
 
-  if (
-    session.user.role !== "ADMIN"
-  ) {
-    console.log(
-      `[AdminLayout] User role is ${session.user.role}, not ADMIN — redirecting to /`
-    );
-
+  if (session.user.role !== "ADMIN") {
     redirect("/");
   }
-
-  console.log(
-    "[AdminLayout] Access granted — rendering dashboard"
-  );
 
   return (
     <div className="min-h-screen bg-[#041f19] overflow-hidden">

@@ -214,7 +214,7 @@ export default function RequestDocuments({
                   {/* Name */}
                   <a
                     href={
-                      doc.fileUrl
+                      `/api/documents/${doc.id}/view`
                     }
                     target="_blank"
                     rel="noopener noreferrer"
@@ -289,7 +289,7 @@ export default function RequestDocuments({
                     {/* Open */}
                     <a
                       href={
-                        doc.fileUrl
+                        `/api/documents/${doc.id}/view`
                       }
                       target="_blank"
                       rel="noopener noreferrer"

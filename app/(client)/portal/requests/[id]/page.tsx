@@ -540,7 +540,7 @@ export default async function PortalRequestDetailPage({
 
                         <a
                           href={
-                            doc.fileUrl
+                            `/api/documents/${doc.id}/view`
                           }
                           target="_blank"
                           rel="noopener noreferrer"

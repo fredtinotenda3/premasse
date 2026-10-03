@@ -289,7 +289,7 @@ export default function DocumentUploader({
               <FileTypeIcon mimeType={doc.fileType} />
               <div className="flex-1 min-w-0">
                 <a
-                  href={doc.fileUrl}
+                  href={`/api/documents/${doc.id}/view`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-body text-navy text-sm font-medium truncate block hover:underline underline-offset-2 decoration-gold"

@@ -1,10 +1,17 @@
 // app/api/upload/route.ts
 // Handles multipart file uploads for service request documents.
 // Validates file type + size, uploads to Cloudinary, saves metadata to DB.
-// Does NOT require auth in Phase 3 — any submitter can upload to their request.
-// In Phase 4, lock this down to authenticated clients only.
+//
+// SECURITY: previously had NO ownership check at all — any caller who knew
+// (or encountered) a requestId could upload arbitrary files to ANY client's
+// request. Now: once a request is linked to an account (userId set),
+// uploads require the caller to be that owner or an admin. Before it's
+// linked — the public, pre-login submission flow this endpoint was
+// originally built for — uploads are still allowed without a session,
+// since there's no account to check against yet.
 
 import { NextRequest, NextResponse } from "next/server";
+import { auth }                  from "@/auth";
 import { prisma }               from "@/lib/prisma";
 import { uploadToCloudinary }   from "@/lib/cloudinary";
 
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
   // 3. Validate request exists
   const serviceRequest = await prisma.serviceRequest.findUnique({
     where:  { id: requestId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, userId: true, clientEmail: true },
   });
 
   if (!serviceRequest) {
@@ -61,6 +68,27 @@ export async function POST(req: NextRequest) {
       { success: false, error: "Service request not found." },
       { status: 404 }
     );
+  }
+
+  // 3b. Ownership check — only once the request is linked to an account.
+  // An unclaimed (userId === null) request is still reachable by anyone who
+  // has its id, matching the original anonymous-submission design; once a
+  // client registers/logs in and it's linked to them, only that client (or
+  // an admin) may add further documents.
+  if (serviceRequest.userId) {
+    const session = await auth();
+    const isAdmin = session?.user?.role === "ADMIN";
+    const isOwner =
+      !!session?.user &&
+      (session.user.id === serviceRequest.userId ||
+        session.user.email === serviceRequest.clientEmail);
+
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorised." },
+        { status: 401 }
+      );
+    }
   }
 
   // Prevent uploads to completed/cancelled requests

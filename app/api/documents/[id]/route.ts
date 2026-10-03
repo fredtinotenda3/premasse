@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth }                   from "@/auth";
 import { prisma }                 from "@/lib/prisma";
-import { deleteFromCloudinary }   from "@/lib/cloudinary";
+import { deleteFromCloudinary, resourceTypeFromMime } from "@/lib/cloudinary";
 
 export async function DELETE(
   req: NextRequest,
@@ -26,7 +26,7 @@ export async function DELETE(
   // 2. Find the document
   const document = await prisma.document.findUnique({
     where:  { id },
-    select: { id: true, publicId: true, fileName: true, requestId: true },
+    select: { id: true, publicId: true, fileName: true, requestId: true, fileType: true },
   });
 
   if (!document) {
@@ -39,7 +39,7 @@ export async function DELETE(
   // 3. Delete from Cloudinary first
   // If this fails, we don't delete the DB record — keeps them in sync.
   try {
-    await deleteFromCloudinary(document.publicId);
+    await deleteFromCloudinary(document.publicId, resourceTypeFromMime(document.fileType));
   } catch (err) {
     console.error(
       `[api/documents] Cloudinary delete failed for publicId=${document.publicId}:`,
