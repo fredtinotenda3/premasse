@@ -74,7 +74,7 @@ export async function GET(
 
   console.info(`[api/invoice] Generated: ${filename} (payment ${paymentId})`);
 
-  return new NextResponse(pdfBuffer, {
+  return new NextResponse(new Uint8Array(pdfBuffer), {
     status:  200,
     headers: {
       "Content-Type":        "application/pdf",

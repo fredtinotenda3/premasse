@@ -46,6 +46,12 @@ const CATEGORY_LABELS: Record<
 
   STOCK_TAKING:
     "Stock-Taking",
+
+  TAX_COMPLIANCE:
+    "Compliance",
+
+  BUSINESS_ADVISORY:
+    "Advisory",
 };
 
 // ─────────────────────────────────────────────────────────────

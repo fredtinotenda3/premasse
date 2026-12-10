@@ -759,15 +759,7 @@ export default async function RequestDetailPage({
                         </div>
 
                         <StatusBadge
-                          status={
-                            payment.status ===
-                            "FAILED"
-                              ? "CANCELLED"
-                              : payment.status ===
-                                  "AWAITING_PAYMENT"
-                                ? "PENDING"
-                                : payment.status
-                          }
+                          status={payment.status}
                           size="sm"
                         />
                       </div>

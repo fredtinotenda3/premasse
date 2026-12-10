@@ -3,8 +3,13 @@
 
 import { RequestStatus } from "@prisma/client";
 
+// Request statuses plus the payment-only statuses (PAID, FAILED) so payment
+// rows can use the same badge. Previously a PAID payment was passed straight
+// to this component, found no config entry, and crashed the page.
+export type BadgeStatus = RequestStatus | "PAID" | "FAILED";
+
 const STATUS_CONFIG: Record<
-  RequestStatus,
+  BadgeStatus,
   {
     label: string;
     classes: string;
@@ -66,6 +71,24 @@ const STATUS_CONFIG: Record<
     dot: "bg-white/30",
   },
 
+  PAID: {
+    label: "Paid",
+
+    classes:
+      "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
+
+    dot: "bg-emerald-400",
+  },
+
+  FAILED: {
+    label: "Failed",
+
+    classes:
+      "border-red-500/20 bg-red-500/10 text-red-300",
+
+    dot: "bg-red-400",
+  },
+
   AWAITING_PAYMENT: {
     label:
       "Awaiting payment",
@@ -78,7 +101,7 @@ const STATUS_CONFIG: Record<
 };
 
 type Props = {
-  status: RequestStatus;
+  status: BadgeStatus;
   size?: "sm" | "md";
 };
 
@@ -90,7 +113,11 @@ export default function StatusBadge({
     label,
     classes,
     dot,
-  } = STATUS_CONFIG[status];
+  } = STATUS_CONFIG[status] ?? {
+    label: String(status).replaceAll("_", " ").toLowerCase(),
+    classes: "border-white/10 bg-white/[0.04] text-white/50",
+    dot: "bg-white/30",
+  };
 
   const sizeClasses =
     size === "sm"
