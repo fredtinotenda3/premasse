@@ -14,11 +14,6 @@ export function createPaynowClient(requestId: string): Paynow {
   const integrationId = process.env.PAYNOW_INTEGRATION_ID;
   const integrationKey = process.env.PAYNOW_INTEGRATION_KEY;
 
-  console.log("[paynow] Creating Paynow client — ID present:", !!integrationId,
-    "| ID length:", integrationId?.length,
-    "| Key present:", !!integrationKey,
-    "| Test mode:", isPaynowTestMode());
-
   if (!integrationId || !integrationKey) {
     console.error("[paynow] ❌ Missing Paynow credentials!");
     throw new Error(
@@ -29,10 +24,6 @@ export function createPaynowClient(requestId: string): Paynow {
   // Trim any whitespace
   const cleanId = integrationId.trim();
   const cleanKey = integrationKey.trim();
-
-  // Never log the full integration ID/key — a masked prefix is enough to
-  // confirm the right credential is loaded without exposing it in logs.
-  console.log("[paynow] Using Integration ID:", maskSecret(cleanId));
 
   const paynow = new Paynow(cleanId, cleanKey);
 
@@ -179,7 +170,23 @@ export function verifyPaynowHash(
     .digest("hex")
     .toUpperCase();
 
-  return receivedHash.toUpperCase() === expectedHash;
+  // Constant-time comparison (the hash is an HMAC-style secret-derived value).
+  const a = Buffer.from(receivedHash.toUpperCase());
+  const b = Buffer.from(expectedHash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// ─── Money helpers ───────────────────────────────────────────────────────────
+// Amounts are stored as floats today; always round to whole cents at the
+// boundaries and compare in integer cents so 0.1 + 0.2 style drift can't cause
+// false mismatches (or hide real ones).
+
+export function toCents(amount: number): number {
+  return Math.round(amount * 100);
+}
+
+export function amountsMatch(a: number, b: number): boolean {
+  return toCents(a) === toCents(b);
 }
 
 // ─── Parse webhook body ──────────────────────────────────────────────────────
@@ -196,7 +203,6 @@ export function mapPaynowStatus(
   paynowStatus: string
 ): "AWAITING_PAYMENT" | "PAID" | "FAILED" | "CANCELLED" {
   const status = paynowStatus.toLowerCase().trim();
-  console.log(`[paynow] Mapping status: "${paynowStatus}" → normalized: "${status}"`);
   
   // Paid statuses - Paynow returns various strings
   if (["paid", "awaiting delivery", "completed", "success", "ok", "confirmed"].includes(status)) {
@@ -246,7 +252,7 @@ export function shouldApplyWebhookStatusTransition(
 
 export async function testPaynowConnection(): Promise<boolean> {
   try {
-    console.log("[paynow] ✅ Paynow client created successfully");
+    console.info("[paynow] Paynow client created successfully");
     return true;
   } catch (error) {
     console.error("[paynow] ❌ Paynow client creation failed:", error);

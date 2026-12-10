@@ -4,7 +4,6 @@
 
 import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -56,9 +55,10 @@ export const metadata: Metadata = {
   creator:  "Premasse Business Services",
   publisher:"Premasse Business Services",
 
-  alternates: {
-    canonical: SITE_URL,
-  },
+  // NOTE: no root-level canonical on purpose. A canonical set here is
+  // inherited by every page that doesn't override it, which made /about,
+  // /contact and the service pages canonicalise to the homepage. Each page
+  // now declares its own `alternates.canonical`.
 
   openGraph: {
     type:        "website",
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     description: "ZIMRA-registered tax accountants in Harare. Company registration, NSSA, PRAZ, ZIMDEF compliance, accounting, bookkeeping, and business growth advisory. WE HELP YOU GROW.",
     images: [
       {
-        url:    `${SITE_URL}/og-image.png`,
+        url:    `${SITE_URL}/opengraph-image`,
         width:  1200,
         height: 630,
         alt:    "Premasse Business Services — Tax & Business Growth Zimbabwe",
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     card:        "summary_large_image",
     title:       "Premasse Business Services | Tax, Compliance & Business Growth Zimbabwe",
     description: "ZIMRA-registered tax accountants. Company registration, compliance, accounting, bookkeeping. WE HELP YOU GROW.",
-    images:      [`${SITE_URL}/og-image.png`],
+    images:      [`${SITE_URL}/opengraph-image`],
   },
 
   robots: {
@@ -103,11 +103,13 @@ const structuredData = {
   "@type":    "AccountingService",
   name:       "Premasse Business Services",
   url:        SITE_URL,
-  logo:       `${SITE_URL}/logo.png`,
-  image:      `${SITE_URL}/og-image.png`,
+  logo:       `${SITE_URL}/images/logos/logo-mark.svg`,
+  image:      `${SITE_URL}/opengraph-image`,
   description:
     "ZIMRA-registered tax accountants and business services specialists in Zimbabwe. Company registration, NSSA, PRAZ, ZIMDEF compliance, accounting, bookkeeping, and business growth advisory.",
-  telephone:    "",
+  ...(process.env.NEXT_PUBLIC_PHONE
+    ? { telephone: process.env.NEXT_PUBLIC_PHONE }
+    : {}),
   email:        "premasse@outlook.com",
   priceRange:   "$$",
   currenciesAccepted: "USD, ZWL",
@@ -130,7 +132,6 @@ const structuredData = {
       closes:      "17:00",
     },
   ],
-  sameAs: [],
   hasOfferCatalog: {
     "@type": "OfferCatalog",
     name:    "Business Services",
@@ -208,11 +209,11 @@ export default function RootLayout({
     >
       <head>
         {/* JSON-LD structured data for Google rich results */}
-        <Script
-          id="structured-data"
+        <script
           type="application/ld+json"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
         />
       </head>
       <body className="bg-white font-body antialiased">{children}</body>

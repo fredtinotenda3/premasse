@@ -4,6 +4,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma }                from "@/lib/prisma";
+import { setRequestAccessCookie } from "@/lib/request-access";
 import { sendRequestEmails }     from "@/lib/email";
 import {
   sendRequestReceivedWhatsApp,
@@ -159,7 +160,7 @@ export async function POST(
     `[api/requests] Request created: ${newRequest.id} (${service.name} for ${clientEmail})`
   );
 
-  return NextResponse.json(
+  const response = NextResponse.json<ServiceRequestResponse>(
     {
       success:   true,
       requestId: newRequest.id,
@@ -167,6 +168,12 @@ export async function POST(
     },
     { status: 201 }
   );
+
+  // Lets this browser (and only this browser) attach documents to the
+  // not-yet-claimed request — see lib/request-access.ts.
+  setRequestAccessCookie(response, newRequest.id);
+
+  return response;
 }
 
 // GET — fetch active services for the form dropdown

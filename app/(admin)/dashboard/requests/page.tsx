@@ -14,8 +14,10 @@ import { RequestStatus } from "@prisma/client";
 import { formatDistanceToNow } from "date-fns";
 
 import {
+  ArrowLeft,
   ArrowRight,
   BriefcaseBusiness,
+  Search,
   Sparkles,
 } from "lucide-react";
 
@@ -27,6 +29,17 @@ export const metadata: Metadata =
 
 export const revalidate = 30;
 
+const PAGE_SIZE = 20;
+
+function buildHref(opts: { status?: string | null; q?: string; page?: number }) {
+  const sp = new URLSearchParams();
+  if (opts.status) sp.set("status", opts.status);
+  if (opts.q) sp.set("q", opts.q);
+  if (opts.page && opts.page > 1) sp.set("page", String(opts.page));
+  const qs = sp.toString();
+  return qs ? `/dashboard/requests?${qs}` : "/dashboard/requests";
+}
+
 const ALL_STATUSES =
   Object.values(
     RequestStatus
@@ -37,6 +50,8 @@ export default async function RequestsPage({
 }: {
   searchParams: Promise<{
     status?: string;
+    q?: string;
+    page?: string;
   }>;
 }) {
   await requireAdmin();
@@ -52,19 +67,35 @@ export default async function RequestsPage({
       ? (params.status as RequestStatus)
       : null;
 
+  const q = (params.q ?? "").trim().slice(0, 100);
+  const requestedPage = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
+
+  const where = {
+    ...(activeStatus ? { status: activeStatus } : {}),
+    ...(q
+      ? {
+          OR: [
+            { clientName: { contains: q, mode: "insensitive" as const } },
+            { clientEmail: { contains: q, mode: "insensitive" as const } },
+            { id: { contains: q } },
+          ],
+        }
+      : {}),
+  };
+
+  const filteredCount = await prisma.serviceRequest.count({ where });
+  const totalPages = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+
   const [
     requests,
     statusCounts,
   ] = await Promise.all([
     prisma.serviceRequest.findMany(
       {
-        where:
-          activeStatus
-            ? {
-                status:
-                  activeStatus,
-              }
-            : undefined,
+        where,
+        take: PAGE_SIZE,
+        skip: (page - 1) * PAGE_SIZE,
 
         orderBy: {
           createdAt:
@@ -168,13 +199,42 @@ export default async function RequestsPage({
         </p>
       </div>
 
+      {/* Search */}
+      <form
+        action="/dashboard/requests"
+        method="get"
+        className="mb-6 flex max-w-xl items-center gap-3"
+        role="search"
+      >
+        {activeStatus && (
+          <input type="hidden" name="status" value={activeStatus} />
+        )}
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Search by name, email or request ID"
+            aria-label="Search requests"
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.03] py-3 pl-11 pr-4 text-sm text-white placeholder:text-white/30 focus:border-[#C9A84C]/40 focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          className="rounded-2xl border border-[#C9A84C]/20 bg-[#C9A84C]/10 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C9A84C] hover:bg-[#C9A84C]/20"
+        >
+          Search
+        </button>
+      </form>
+
       {/* Filters */}
       <div className="overflow-x-auto pb-2 mb-8">
 
         <div className="flex gap-3 min-w-max">
 
           <FilterPill
-            href="/dashboard/requests"
+            href={buildHref({ q })}
             active={!activeStatus}
             label={`All (${totalCount})`}
           />
@@ -183,7 +243,7 @@ export default async function RequestsPage({
             (status) => (
               <FilterPill
                 key={status}
-                href={`/dashboard/requests?status=${status}`}
+                href={buildHref({ status, q })}
                 active={
                   activeStatus ===
                   status
@@ -502,6 +562,41 @@ export default async function RequestsPage({
               </table>
             </div>
           </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <nav
+              aria-label="Pagination"
+              className="mt-8 flex items-center justify-between gap-4"
+            >
+              <p className="text-xs text-white/40">
+                Page {page} of {totalPages} · {filteredCount} result
+                {filteredCount !== 1 ? "s" : ""}
+              </p>
+
+              <div className="flex gap-3">
+                {page > 1 ? (
+                  <Link
+                    href={buildHref({ status: activeStatus, q, page: page - 1 })}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-white/60 transition-colors hover:border-[#C9A84C]/20 hover:text-white"
+                  >
+                    <ArrowLeft className="h-4 w-4 text-[#C9A84C]" />
+                    Previous
+                  </Link>
+                ) : null}
+
+                {page < totalPages ? (
+                  <Link
+                    href={buildHref({ status: activeStatus, q, page: page + 1 })}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-white/60 transition-colors hover:border-[#C9A84C]/20 hover:text-white"
+                  >
+                    Next
+                    <ArrowRight className="h-4 w-4 text-[#C9A84C]" />
+                  </Link>
+                ) : null}
+              </div>
+            </nav>
+          )}
         </>
       )}
     </div>

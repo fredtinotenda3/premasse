@@ -8,11 +8,20 @@ import { prisma } from "@/lib/prisma";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.co.zw";
 
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const services = await prisma.service.findMany({
-    where:  { isActive: true },
-    select: { slug: true, updatedAt: true },
-  });
+  // Never fail the build/deploy if the database is briefly unreachable —
+  // serve the static pages and pick up service pages on the next revalidate.
+  let services: { slug: string; updatedAt: Date }[] = [];
+  try {
+    services = await prisma.service.findMany({
+      where:  { isActive: true },
+      select: { slug: true, updatedAt: true },
+    });
+  } catch (err) {
+    console.error("[sitemap] Failed to load services:", err);
+  }
 
   const staticPages: MetadataRoute.Sitemap = [
     {
@@ -44,18 +53,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified:    new Date(),
       changeFrequency: "monthly",
       priority:        0.8,
-    },
-    {
-      url:             `${SITE_URL}/portal/login`,
-      lastModified:    new Date(),
-      changeFrequency: "yearly",
-      priority:        0.4,
-    },
-    {
-      url:             `${SITE_URL}/portal/register`,
-      lastModified:    new Date(),
-      changeFrequency: "yearly",
-      priority:        0.4,
     },
   ];
 

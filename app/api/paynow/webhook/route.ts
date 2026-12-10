@@ -52,7 +52,6 @@ export async function POST(req: NextRequest) {
     return new NextResponse("OK", { status: 200 });
   }
 
-  console.log(`[paynow/webhook] Processing payment: ${paymentId}, status: ${paynowStatus}`);
 
   // 6. Map Paynow status and apply it. applyPaymentStatusUpdate() loads the
   // payment, checks the transition is safe (no-op / already-PAID guard),
@@ -60,7 +59,13 @@ export async function POST(req: NextRequest) {
   // audit log. Shared with the customer-facing poll-status fallback route
   // so both paths behave identically.
   const newStatus = mapPaynowStatus(paynowStatus);
-  const result = await applyPaymentStatusUpdate(paymentId, newStatus, paynowRef);
+  const reportedAmount = parseFloat(payload["amount"] ?? "");
+  const result = await applyPaymentStatusUpdate(
+    paymentId,
+    newStatus,
+    paynowRef,
+    Number.isFinite(reportedAmount) ? reportedAmount : null
+  );
 
   if (!result.applied) {
     console.info(`[paynow/webhook] No-op for payment ${paymentId} (status: ${result.status})`);

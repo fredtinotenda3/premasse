@@ -1,14 +1,28 @@
 import Link from "next/link";
 import Image from "next/image";
+import { prisma } from "@/lib/prisma";
 
-const stats = [
-  { value: "14+", label: "Services" },
-  { value: "1 day", label: "Response time" },
-  { value: "100%", label: "ZIMRA compliant" },
-  { value: "Local", label: "Zimbabwe owned" },
-];
+// Count live from the database so the hero never drifts from the real
+// catalogue (it previously hard-coded "14+" while 20 services are seeded).
+async function getServiceCountLabel(): Promise<string> {
+  try {
+    const count = await prisma.service.count({ where: { isActive: true } });
+    return count > 0 ? `${count}` : "20+";
+  } catch {
+    return "20+";
+  }
+}
 
-export default function Hero() {
+export default async function Hero() {
+  const serviceCount = await getServiceCountLabel();
+
+  const stats = [
+    { value: serviceCount, label: "Services" },
+    { value: "1 day", label: "Response time" },
+    { value: "ZIMRA", label: "Registered practitioners" },
+    { value: "Local", label: "Zimbabwe owned" },
+  ];
+
   return (
     <section className="relative min-h-screen overflow-hidden bg-[#041f19] flex items-center">
       

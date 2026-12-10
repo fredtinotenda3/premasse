@@ -22,12 +22,6 @@ export async function GET() {
   const integrationKey = process.env.PAYNOW_INTEGRATION_KEY;
   const merchantEmail = process.env.PAYNOW_MERCHANT_EMAIL;
 
-  console.log("=== Testing Paynow Configuration ===");
-  console.log("Integration ID present:", !!integrationId);
-  console.log("Integration ID length:", integrationId?.length);
-  console.log("Integration Key present:", !!integrationKey);
-  console.log("Merchant auth email present:", !!merchantEmail);
-  console.log("Paynow test mode (PAYNOW_TEST_MODE):", isPaynowTestMode());
 
   if (!integrationId || !integrationKey) {
     return NextResponse.json({ 

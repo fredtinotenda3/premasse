@@ -6,12 +6,13 @@
 // "Polling for a Status Update" docs) so the two paths can't drift apart.
 
 import { prisma } from "@/lib/prisma";
-import { shouldApplyWebhookStatusTransition } from "@/lib/paynow";
+import { shouldApplyWebhookStatusTransition, amountsMatch } from "@/lib/paynow";
 
 export async function applyPaymentStatusUpdate(
   paymentId: string,
   newStatus: "AWAITING_PAYMENT" | "PAID" | "FAILED" | "CANCELLED",
-  paynowRef?: string | null
+  paynowRef?: string | null,
+  paidAmount?: number | null
 ): Promise<{ applied: boolean; status: string }> {
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },
@@ -21,6 +22,20 @@ export async function applyPaymentStatusUpdate(
   if (!payment) return { applied: false, status: newStatus };
 
   if (!shouldApplyWebhookStatusTransition(payment.status, newStatus)) {
+    return { applied: false, status: payment.status };
+  }
+
+  // If Paynow reported the amount it collected, it must equal what we asked
+  // for. A mismatch is never auto-marked PAID — flag it for manual review.
+  if (
+    newStatus === "PAID" &&
+    paidAmount != null &&
+    Number.isFinite(paidAmount) &&
+    !amountsMatch(paidAmount, payment.amount)
+  ) {
+    console.error(
+      `[payment-status] Amount mismatch for payment ${paymentId}: expected ${payment.amount}, Paynow reported ${paidAmount}. Not marking PAID.`
+    );
     return { applied: false, status: payment.status };
   }
 

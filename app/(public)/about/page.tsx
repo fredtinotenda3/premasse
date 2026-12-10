@@ -14,6 +14,7 @@ import {
 
 export const metadata: Metadata = {
   title: "About",
+  alternates: { canonical: "/about" },
   description:
     "Premasse Business Services is a ZIMRA-registered tax and business services firm based in Harare, Zimbabwe, serving SMEs and individuals across the country. WE HELP YOU GROW.",
 };

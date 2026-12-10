@@ -37,7 +37,7 @@ const resend = new Resend(resendApiKey);
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma) as any,
   session: { strategy: "jwt" },
-  debug: true,
+  debug: process.env.NODE_ENV !== "production",
 
   pages: {
     signIn: "/login",
@@ -120,7 +120,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       server: {},
       maxAge: 24 * 60 * 60,
       async sendVerificationRequest({ identifier: email, url }) {
-        console.log(`📧 Sending magic link to: ${email}`);
         
         // Check if user exists and is CLIENT
         const user = await prisma.user.findUnique({
@@ -129,16 +128,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         if (!user) {
-          console.log(`❌ No user found for: ${email}`);
           return;
         }
 
         if (user.role !== "CLIENT") {
-          console.log(`❌ User ${email} has role ${user.role}, not CLIENT`);
           return;
         }
 
-        console.log(`✅ Sending magic link to CLIENT: ${email}`);
 
         const { data, error } = await resend.emails.send({
           from: process.env.EMAIL_FROM ?? "Premasse <onboarding@resend.dev>",
@@ -209,15 +205,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         if (error) {
-          console.error(`❌ Resend error for ${email}:`, JSON.stringify(error, null, 2));
+          console.error("[auth] Resend error sending magic link:", error.name, error.message);
           throw new Error(`Failed to send email: ${error.message}`);
         }
-        
-        if (data) {
-          console.log(`✅ Resend success for ${email}:`, JSON.stringify(data, null, 2));
-        }
-        
-        console.log(`✅ Magic link sent to: ${email}`);
       },
     },
   ],

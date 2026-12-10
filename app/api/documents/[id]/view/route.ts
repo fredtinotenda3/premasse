@@ -17,9 +17,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getSignedDocumentUrl, resourceTypeFromMime } from "@/lib/cloudinary";
+import { hasRequestAccessCookie } from "@/lib/request-access";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
@@ -30,6 +31,7 @@ export async function GET(
       id: true,
       publicId: true,
       fileType: true,
+      requestId: true,
       request: { select: { userId: true, clientEmail: true } },
     },
   });
@@ -38,18 +40,24 @@ export async function GET(
     return NextResponse.json({ success: false, error: "Not found." }, { status: 404 });
   }
 
-  // Same ownership policy as POST /api/upload: once a request is linked to
-  // an account, only that account (or an admin) may view its documents;
-  // while still unclaimed/anonymous, it's reachable by anyone with the id.
-  if (document.request.userId) {
-    const session = await auth();
-    const isAdmin = session?.user?.role === "ADMIN";
-    const isOwner =
-      !!session?.user &&
-      (session.user.id === document.request.userId ||
-        session.user.email === document.request.clientEmail);
+  // Ownership policy: once a request is linked to an account, only that
+  // account (or an admin) may view its documents. While it is still
+  // unclaimed/anonymous, only the browser that created it (signed access
+  // cookie) or an admin may — knowing the document id is not enough.
+  const session = await auth();
+  const isAdmin = session?.user?.role === "ADMIN";
 
-    if (!isAdmin && !isOwner) {
+  if (!isAdmin) {
+    if (document.request.userId) {
+      const isOwner =
+        !!session?.user &&
+        (session.user.id === document.request.userId ||
+          session.user.email === document.request.clientEmail);
+
+      if (!isOwner) {
+        return NextResponse.json({ success: false, error: "Unauthorised." }, { status: 401 });
+      }
+    } else if (!hasRequestAccessCookie(req, document.requestId)) {
       return NextResponse.json({ success: false, error: "Unauthorised." }, { status: 401 });
     }
   }

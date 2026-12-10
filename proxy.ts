@@ -1,95 +1,34 @@
 // middleware.ts
-// Route protection + rate limiting for public endpoints
-// Combines: Auth guards (existing) + Rate limiting (new)
+// Route protection + rate limiting for public / abuse-prone endpoints.
+// Rate limiting lives in lib/rate-limit.ts (Upstash-backed in production).
 
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
-
-// ─── Simple in-memory rate limiting ─────────────────────────────────────────
-// For production with multiple instances, use Redis or Upstash.
-// This works for single-instance Vercel deployment.
-
-type RateLimitRecord = {
-  count: number;
-  resetAt: number;
-};
-
-const rateLimitStore = new Map<string, RateLimitRecord>();
-
-// Config: 10 requests per minute per IP
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 10;
-
-// Endpoints that need rate limiting (public, non-authenticated)
-const RATE_LIMITED_PATHS = new Set([
-  "/api/requests",
-  "/api/contact",
-  "/api/portal/register",
-  "/api/upload",
-]);
-
-function isRateLimited(ip: string, path: string): boolean {
-  if (!RATE_LIMITED_PATHS.has(path)) return false;
-  
-  const now = Date.now();
-  const record = rateLimitStore.get(ip);
-  
-  if (!record) {
-    rateLimitStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return false;
-  }
-  
-  if (now > record.resetAt) {
-    // Window expired, reset
-    rateLimitStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return false;
-  }
-  
-  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return true;
-  }
-  
-  record.count++;
-  return false;
-}
-
-// Clean up expired entries periodically (every 5 minutes)
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of rateLimitStore.entries()) {
-    if (now > record.resetAt) {
-      rateLimitStore.delete(ip);
-    }
-  }
-}, 5 * 60 * 1000);
+import type { NextRequest } from "next/server";
+import type { Session } from "next-auth";
+import { findRule, getClientIp, isRateLimited } from "@/lib/rate-limit";
 
 // ─── Main middleware ─────────────────────────────────────────────────────────
 
-export default auth((req: any) => {
+export default auth(async (req: NextRequest & { auth: Session | null }) => {
   const { pathname } = req.nextUrl;
   const session      = req.auth;
   const isAuthed     = !!session?.user;
   const role         = session?.user?.role;
-  
-  // Get client IP (works with Vercel, Cloudflare, etc.)
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? 
-             req.headers.get("x-real-ip") ?? 
-             "unknown";
-  
-  // DEBUG: Log all requests and session state (only in development)
-  if (process.env.NODE_ENV !== "production") {
-    console.log(`[Middleware] ${pathname} | IP: ${ip} | isAuthed: ${isAuthed} | role: ${role}`);
-  }
-  
+
   // ── Rate limiting (before auth checks) ────────────────────────────────────
-  if (isRateLimited(ip, pathname)) {
-    console.warn(`[Middleware] Rate limit exceeded for ${pathname} from ${ip}`);
-    return new NextResponse(
-      JSON.stringify({ success: false, error: "Too many requests. Please try again later." }),
-      { status: 429, headers: { "Content-Type": "application/json" } }
-    );
+  const rule = findRule(pathname, req.method);
+  if (rule) {
+    const ip = getClientIp(req.headers);
+    if (await isRateLimited(ip, rule)) {
+      console.warn(`[proxy] Rate limit exceeded (${rule.name}) for ${pathname}`);
+      return new NextResponse(
+        JSON.stringify({ success: false, error: "Too many requests. Please try again later." }),
+        { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(rule.windowSec) } }
+      );
+    }
   }
-  
+
   // ── Admin dashboard ────────────────────────────────────────────────────────
   if (pathname.startsWith("/dashboard")) {
     if (!isAuthed) {
@@ -140,5 +79,8 @@ export const config = {
     "/api/contact",
     "/api/portal/register",
     "/api/upload",
+    "/api/auth/callback/credentials",
+    "/api/auth/signin/email",
+    "/api/payments/:id/poll-status",
   ],
 };

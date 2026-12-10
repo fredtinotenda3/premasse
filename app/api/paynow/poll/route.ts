@@ -57,12 +57,11 @@ export async function GET(req: NextRequest) {
       paynowStatus = result.data.status;
     } else {
       // Fallback - check the result object structure
-      console.log("[paynow/poll] Result structure:", JSON.stringify(result, null, 2));
+      console.warn("[paynow/poll] Unrecognised poll result shape; assuming pending.");
       // Assume still pending if we can't determine
       paynowStatus = "pending";
     }
     
-    console.log(`[paynow/poll] Payment ${paymentId} status from Paynow: ${paynowStatus}`);
     
     const newStatus = mapPaynowStatus(paynowStatus);
 

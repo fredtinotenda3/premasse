@@ -52,7 +52,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { requestId, amount, method, phone } = parsed.data;
+  const { requestId, method, phone } = parsed.data;
+  // Normalise to whole cents so the stored amount, the amount sent to Paynow
+  // and the amount Paynow reports back are always comparable.
+  const amount = Math.round(parsed.data.amount * 100) / 100;
 
   // 3. Load request + service
   const serviceRequest = await prisma.serviceRequest.findUnique({

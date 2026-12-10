@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth }                  from "@/auth";
 import { prisma }               from "@/lib/prisma";
 import { uploadToCloudinary }   from "@/lib/cloudinary";
+import { hasRequestAccessCookie } from "@/lib/request-access";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -31,6 +32,23 @@ const ALLOWED_MIME_TYPES = new Set([
 const ALLOWED_EXTENSIONS = new Set([
   ".pdf", ".jpg", ".jpeg", ".png", ".doc", ".docx",
 ]);
+
+// ── File signature check ──────────────────────────────────────────────────────
+// The browser-supplied MIME type and extension are trivially spoofable, so the
+// file's leading bytes must also match one of the allowed formats.
+
+function matchesAllowedSignature(buf: Buffer): boolean {
+  const startsWith = (...bytes: number[]) =>
+    buf.length >= bytes.length && bytes.every((b, i) => buf[i] === b);
+
+  return (
+    startsWith(0x25, 0x50, 0x44, 0x46) ||                         // %PDF
+    startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) || // PNG
+    startsWith(0xff, 0xd8, 0xff) ||                               // JPEG
+    startsWith(0x50, 0x4b, 0x03, 0x04) ||                         // DOCX (zip)
+    startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)    // legacy DOC
+  );
+}
 
 // ── POST /api/upload ──────────────────────────────────────────────────────────
 
@@ -60,7 +78,7 @@ export async function POST(req: NextRequest) {
   // 3. Validate request exists
   const serviceRequest = await prisma.serviceRequest.findUnique({
     where:  { id: requestId },
-    select: { id: true, status: true, userId: true, clientEmail: true },
+    select: { id: true, status: true, userId: true, clientEmail: true, createdAt: true },
   });
 
   if (!serviceRequest) {
@@ -88,6 +106,30 @@ export async function POST(req: NextRequest) {
         { success: false, error: "Unauthorised." },
         { status: 401 }
       );
+    }
+  }
+
+  // 3c. Unclaimed (anonymous) requests: the caller must hold the signed
+  // access cookie issued when the request was created (or be an admin), and
+  // uploads are only accepted for 7 days after submission.
+  if (!serviceRequest.userId) {
+    const session = await auth();
+    const isAdmin = session?.user?.role === "ADMIN";
+    const ageMs = Date.now() - serviceRequest.createdAt.getTime();
+
+    if (!isAdmin) {
+      if (!hasRequestAccessCookie(req, requestId)) {
+        return NextResponse.json(
+          { success: false, error: "Unauthorised. Please sign in to your portal to add documents." },
+          { status: 401 }
+        );
+      }
+      if (ageMs > 7 * 24 * 60 * 60 * 1000) {
+        return NextResponse.json(
+          { success: false, error: "This upload window has closed. Please sign in to your portal." },
+          { status: 401 }
+        );
+      }
     }
   }
 
@@ -137,6 +179,16 @@ export async function POST(req: NextRequest) {
   // 7. Convert File to Buffer for Cloudinary
   const arrayBuffer = await file.arrayBuffer();
   const buffer      = Buffer.from(arrayBuffer);
+
+  if (!matchesAllowedSignature(buffer)) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "File content does not match an allowed type. Accepted: PDF, JPG, PNG, DOC, DOCX.",
+      },
+      { status: 415 }
+    );
+  }
 
   // 8. Upload to Cloudinary
   let cloudinaryResult: { secureUrl: string; publicId: string };

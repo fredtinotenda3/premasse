@@ -3,7 +3,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import Script from "next/script";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ServiceCategory } from "@prisma/client";
@@ -40,11 +39,11 @@ const CATEGORY_IMAGES: Record<ServiceCategory, string> = {
   STOCK_TAKING:
     "/images/services/stock-taking.png",
 
-  COMPLIANCE:
+  TAX_COMPLIANCE:
     "/images/services/compliance.png",
 
-  BUSINESS_ACUMEN:
-    "/images/services/business-acumen.png",
+  BUSINESS_ADVISORY:
+    "/images/why-us/premium-consultation.png",
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -120,7 +119,7 @@ const SEO_CONFIG: Record<
     keywords: ["stock taking Zimbabwe"],
   },
 
-  COMPLIANCE: {
+  TAX_COMPLIANCE: {
     titleKeyword:
       "NSSA, PRAZ & ZIMDEF Compliance Services Zimbabwe",
     metaDescription:
@@ -130,7 +129,7 @@ const SEO_CONFIG: Record<
     keywords: ["NSSA compliance Zimbabwe"],
   },
 
-  BUSINESS_ACUMEN: {
+  BUSINESS_ADVISORY: {
     titleKeyword:
       "Startup Business Acumen & Growth Training Zimbabwe",
     metaDescription:
@@ -152,8 +151,8 @@ const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   TAX_CLEARANCE: "Clearance",
   SME_ACCOUNTING: "Accounting",
   STOCK_TAKING: "Stock-Taking",
-  COMPLIANCE: "Compliance",
-  BUSINESS_ACUMEN: "Growth",
+  TAX_COMPLIANCE: "Compliance",
+  BUSINESS_ADVISORY: "Growth",
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -206,14 +205,14 @@ const WHAT_TO_PREPARE: Record<
     "Inventory system access",
   ],
 
-  COMPLIANCE: [
+  TAX_COMPLIANCE: [
     "Business registration documents",
     "BP number",
     "Employee records",
     "Compliance history",
   ],
 
-  BUSINESS_ACUMEN: [
+  BUSINESS_ADVISORY: [
     "Business idea overview",
     "Current challenges",
     "Growth goals",
@@ -277,7 +276,7 @@ const FAQS: Record<
     },
   ],
 
-  COMPLIANCE: [
+  TAX_COMPLIANCE: [
     {
       q: "Can you help if we are behind on compliance?",
       a:
@@ -285,7 +284,7 @@ const FAQS: Record<
     },
   ],
 
-  BUSINESS_ACUMEN: [
+  BUSINESS_ADVISORY: [
     {
       q: "Is this suitable for beginners?",
       a:
@@ -301,19 +300,33 @@ export const revalidate = 60;
 // ─────────────────────────────────────────────────────────────
 
 export async function generateStaticParams() {
-  const services = await prisma.service.findMany({
-    where: { isActive: true },
-    select: { slug: true },
-  });
+  // If the database is unreachable at build time (e.g. Neon waking up),
+  // fall back to on-demand rendering instead of failing the deploy.
+  try {
+    const services = await prisma.service.findMany({
+      where: { isActive: true },
+      select: { slug: true },
+    });
 
-  return services.map((s) => ({
-    slug: s.slug,
-  }));
+    return services.map((s) => ({
+      slug: s.slug,
+    }));
+  } catch (err) {
+    console.error("[services/[slug]] generateStaticParams failed:", err);
+    return [];
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
 // METADATA
 // ─────────────────────────────────────────────────────────────
+
+function toMetaDescription(text: string, fallback: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length < 40) return fallback;
+  if (clean.length <= 158) return clean;
+  return clean.slice(0, 155).replace(/\s+\S*$/, "") + "…";
+}
 
 export async function generateMetadata({
   params,
@@ -328,12 +341,14 @@ export async function generateMetadata({
       name: true,
       description: true,
       category: true,
+      isActive: true,
     },
   });
 
-  if (!service) {
+  if (!service || !service.isActive) {
     return {
       title: "Service not found",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -341,9 +356,30 @@ export async function generateMetadata({
     SEO_CONFIG[service.category] ||
     SEO_CONFIG.TAX_ACCOUNTING;
 
+  // Per-service title + description (previously shared by every service in a
+  // category, which produced duplicate metadata across e.g. all stock-taking
+  // pages), and a self-referencing canonical (previously inherited the
+  // homepage canonical from the root layout).
+  const title = `${service.name} in Zimbabwe`;
+  const description = toMetaDescription(
+    service.description,
+    seo.metaDescription
+  );
+  const url = `${SITE_URL}/services/${slug}`;
+
   return {
-    title: seo.titleKeyword,
-    description: seo.metaDescription,
+    title,
+    description,
+    keywords: seo.keywords,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      url,
+      title,
+      description,
+      siteName: "Premasse Business Services",
+      locale: "en_ZW",
+    },
   };
 }
 
@@ -386,23 +422,47 @@ export default async function ServiceDetailPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: seo.titleKeyword,
+    name: service.name,
+    serviceType: seo.titleKeyword,
     description: service.description,
     url: canonicalUrl,
+    areaServed: { "@type": "Country", name: "Zimbabwe" },
+    provider: {
+      "@type": "AccountingService",
+      name: "Premasse Business Services",
+      url: SITE_URL,
+    },
   };
+
+  const faqStructuredData =
+    faqs.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+        }
+      : null;
 
   return (
     <>
-      <Script
-        id={`structured-data-${slug}`}
+      <script
         type="application/ld+json"
-        strategy="afterInteractive"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            structuredData
-          ),
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
+      {faqStructuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqStructuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       <main className="bg-[#041f19] overflow-hidden">
 

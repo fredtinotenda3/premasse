@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: error.message }, { status: 500 });
       }
 
-      console.log(`[payments/send-link] Payment link emailed to ${to}`);
+      console.info(`[payments/send-link] Payment link emailed for payment ${payment.id}`);
       return NextResponse.json({ success: true, method: "email" });
     }
 
