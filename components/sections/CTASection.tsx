@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 const stats = [
-  { value: "14+", label: "Services offered" },
-  { value: "100%", label: "ZIMRA compliant" },
+  { value: "20", label: "Services offered" },
+  { value: "ZIMRA", label: "Registered practitioners" },
   { value: "1 Day", label: "Average response" },
-  { value: "Local", label: "Zimbabwe pricing" },
+  { value: "Local", label: "Zimbabwe owned" },
 ];
 
 export default function CTASection() {

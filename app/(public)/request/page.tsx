@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  "https://premasse.co.zw";
+  (process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.net").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   title:

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.co.zw";
+  (process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.net").replace(/\/+$/, "");
 
 // ─────────────────────────────────────────────────────────────
 // Dynamic Images (LOCAL ASSETS)
@@ -379,6 +379,11 @@ export async function generateMetadata({
       description,
       siteName: "Premasse Business Services",
       locale: "en_ZW",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   };
 }

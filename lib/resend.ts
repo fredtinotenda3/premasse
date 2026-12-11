@@ -18,4 +18,4 @@ export const resend = new Resend(process.env.RESEND_API_KEY);
 
 export const EMAIL_FROM    = process.env.EMAIL_FROM    ?? "Premasse <onboarding@resend.dev>";
 export const EMAIL_ADMIN   = process.env.EMAIL_ADMIN   ?? "admin@premasse.co.zw";
-export const SITE_URL      = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+export const SITE_URL      = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");

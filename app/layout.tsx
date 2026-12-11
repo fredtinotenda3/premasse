@@ -18,7 +18,7 @@ const dmSans = DM_Sans({
   display:  "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.co.zw";
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://premasse.net").replace(/\/+$/, "");
 
 // ── Root metadata ──────────────────────────────────────────────────────────────
 
