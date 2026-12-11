@@ -110,7 +110,7 @@ export default function WhyUs() {
               <div className="relative min-h-[520px]">
                 
                 <Image
-                  src="/images/why-us/premium-consultation.png"
+                  src="/images/why-us/premium-consultation.webp"
                   alt="African business consultation"
                   fill
                   priority

@@ -2,6 +2,8 @@
 // Root layout with comprehensive SEO metadata.
 // Includes Open Graph, Twitter cards, canonical URLs, and JSON-LD structured data.
 
+import { PHONE_DISPLAY } from "@/lib/contact";
+import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
@@ -107,9 +109,7 @@ const structuredData = {
   image:      `${SITE_URL}/opengraph-image`,
   description:
     "ZIMRA-registered tax accountants and business services specialists in Zimbabwe. Company registration, NSSA, PRAZ, ZIMDEF compliance, accounting, bookkeeping, and business growth advisory.",
-  ...(process.env.NEXT_PUBLIC_PHONE
-    ? { telephone: process.env.NEXT_PUBLIC_PHONE }
-    : {}),
+  telephone: PHONE_DISPLAY,
   email:        "premasse@outlook.com",
   priceRange:   "$$",
   currenciesAccepted: "USD, ZWL",
@@ -216,7 +216,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-white font-body antialiased">{children}</body>
+      <body className="bg-white font-body antialiased">
+        {children}
+        <WhatsAppButton />
+      </body>
     </html>
   );
 }

@@ -82,7 +82,7 @@ export default function AboutPage() {
         <div className="absolute inset-0">
           
           <Image
-            src="/images/about/about-hero.png"
+            src="/images/about/about-hero.webp"
             alt="Professional corporate meeting"
             fill
             priority

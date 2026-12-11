@@ -4,7 +4,15 @@ import {
   MapPin,
   Mail,
   ShieldCheck,
+  Phone,
+  MessageCircle,
 } from "lucide-react";
+import {
+  PHONE_DISPLAY,
+  PHONE_TEL,
+  whatsappLink,
+  DEFAULT_WHATSAPP_MESSAGE,
+} from "@/lib/contact";
 import Logo from "@/components/layout/Logo";
 
 const services = [
@@ -196,6 +204,68 @@ export default function Footer() {
                   </div>
                 </div>
               </div>
+
+              <div
+                className="
+                  rounded-2xl
+                  border
+                  border-white/10
+                  bg-white/[0.03]
+                  backdrop-blur-xl
+                  p-5
+                "
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-[#C9A84C]/10 border border-[#C9A84C]/20 flex items-center justify-center shrink-0">
+                    <Phone className="w-4 h-4 text-[#C9A84C]" />
+                  </div>
+
+                  <div>
+                    <p className="text-white text-sm font-medium mb-1">
+                      Phone
+                    </p>
+
+                    <a
+                      href={PHONE_TEL}
+                      className="text-white/55 hover:text-white transition-colors duration-300 text-sm"
+                    >
+                      {PHONE_DISPLAY}
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className="
+                  rounded-2xl
+                  border
+                  border-white/10
+                  bg-white/[0.03]
+                  backdrop-blur-xl
+                  p-5
+                "
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-[#C9A84C]/10 border border-[#C9A84C]/20 flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4 text-[#C9A84C]" />
+                  </div>
+
+                  <div>
+                    <p className="text-white text-sm font-medium mb-1">
+                      WhatsApp
+                    </p>
+
+                    <a
+                      href={whatsappLink(DEFAULT_WHATSAPP_MESSAGE)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white/55 hover:text-white transition-colors duration-300 text-sm"
+                    >
+                      Chat with us on WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* CTA */}
@@ -273,6 +343,7 @@ export default function Footer() {
             {[
               { label: "About", href: "/about" },
               { label: "Services", href: "/services" },
+              { label: "Stock-Taking", href: "/stock-taking" },
               { label: "Contact", href: "/contact" },
               { label: "Request Service", href: "/request" },
             ].map((item) => (

@@ -202,7 +202,7 @@ export default async function Hero() {
             <div className="absolute inset-0">
               
               <Image
-                src="/images/hero/african-business-consultation.png"
+                src="/images/hero/african-business-consultation.webp"
                 alt="African business professionals discussing financial documents"
                 fill
                 priority

@@ -22,28 +22,28 @@ const SITE_URL =
 
 const CATEGORY_IMAGES: Record<ServiceCategory, string> = {
   TAX_ACCOUNTING:
-    "/images/services/tax-accounting.png",
+    "/images/services/tax-accounting.webp",
 
   COMPANY_REG:
-    "/images/services/company-registration.png",
+    "/images/services/company-registration.webp",
 
   ZIMRA_TAX_REG:
-    "/images/services/zimra-registration.png",
+    "/images/services/zimra-registration.webp",
 
   TAX_CLEARANCE:
-    "/images/services/tax-clearance.png",
+    "/images/services/tax-clearance.webp",
 
   SME_ACCOUNTING:
-    "/images/services/accounting.png",
+    "/images/services/accounting.webp",
 
   STOCK_TAKING:
-    "/images/services/stock-taking.png",
+    "/images/services/stock-taking.webp",
 
   TAX_COMPLIANCE:
-    "/images/services/compliance.png",
+    "/images/services/compliance.webp",
 
   BUSINESS_ADVISORY:
-    "/images/why-us/premium-consultation.png",
+    "/images/why-us/premium-consultation.webp",
 };
 
 // ─────────────────────────────────────────────────────────────

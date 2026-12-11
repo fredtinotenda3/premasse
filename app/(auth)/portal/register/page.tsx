@@ -132,7 +132,7 @@ export default function RegisterPage() {
       <div className="absolute inset-0">
 
         <Image
-          src="/images/auth/register-hero.png"
+          src="/images/auth/register-hero.webp"
           alt="Professional client registration portal"
           fill
           priority

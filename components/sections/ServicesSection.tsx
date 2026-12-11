@@ -6,7 +6,7 @@ const SERVICE_GROUPS = [
     group: "Tax & Compliance",
     accent: "#C9A84C",
     image:
-      "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=1400&q=90&auto=format&fit=crop",
+      "/images/services/tax-accounting.webp",
     services: [
       {
         category: "Tax",
@@ -56,7 +56,7 @@ const SERVICE_GROUPS = [
     group: "Business Formation & Growth",
     accent: "#C9A84C",
     image:
-      "https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?w=1400&q=90&auto=format&fit=crop",
+      "/images/services/company-registration.webp",
     services: [
       {
         category: "Registration",
@@ -92,42 +92,6 @@ const SERVICE_GROUPS = [
         slug: "sme-accounting",
         description:
           "Monthly bookkeeping, management accounts, payroll, and annual financial statements for small businesses.",
-      },
-    ],
-  },
-  {
-    group: "Stock-Taking & Inventory",
-    accent: "#C9A84C",
-    image:
-      "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=1400&q=90&auto=format&fit=crop",
-    services: [
-      {
-        category: "Stock",
-        name: "Physical Stock Counting",
-        slug: "physical-stock-counting",
-        description:
-          "Independent and accurate stock verification in warehouses, factories, and retail stores.",
-      },
-      {
-        category: "Stock",
-        name: "Stock Reconciliation",
-        slug: "stock-reconciliation",
-        description:
-          "Comparing physical stock with accounting or ERP records to resolve discrepancies.",
-      },
-      {
-        category: "Stock",
-        name: "Warehouse Stock Audits",
-        slug: "warehouse-stock-audits",
-        description:
-          "Full independent audits of warehouse inventory. Verify quantities, condition, and location.",
-      },
-      {
-        category: "Stock",
-        name: "Year-End Stock Verification",
-        slug: "year-end-stock-verification",
-        description:
-          "Independent stock counts required for financial audits. Credible, documented inventory verification.",
       },
     ],
   },

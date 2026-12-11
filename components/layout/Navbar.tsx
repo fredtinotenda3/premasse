@@ -47,6 +47,7 @@ export default function Navbar() {
 
   const navLinks = [
     { label: "Services", href: "/services" },
+    { label: "Stock-Taking", href: "/stock-taking" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
     { label: "Client Portal", href: "/portal/login" },

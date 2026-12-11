@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
     images: [
       {
-        url: `${SITE_URL}/og-image.png`,
+        url: `${SITE_URL}/opengraph-image`,
         width: 1200,
         height: 630,
       },
@@ -118,7 +118,7 @@ export default async function RequestPage({
           <div className="absolute inset-0">
 
             <Image
-              src="/images/request/request-hero.png"
+              src="/images/request/request-hero.webp"
               alt="Professional business consultation"
               fill
               priority

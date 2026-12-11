@@ -2,6 +2,13 @@
 
 "use client";
 
+import {
+  PHONE_DISPLAY,
+  PHONE_TEL,
+  WHATSAPP_DIGITS,
+  whatsappLink,
+  DEFAULT_WHATSAPP_MESSAGE,
+} from "@/lib/contact";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -42,8 +49,8 @@ type ContactFields = z.infer<typeof contactSchema>;
 // Contact Details
 // ─────────────────────────────────────────────────────────────
 
-const PHONE = process.env.NEXT_PUBLIC_PHONE;
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER; // digits only, e.g. 263771234567
+const PHONE = PHONE_DISPLAY;
+const WHATSAPP = WHATSAPP_DIGITS;
 
 const CONTACT_ITEMS = [
   {
@@ -69,7 +76,7 @@ const CONTACT_ITEMS = [
         {
           label: "WhatsApp",
           value: "Chat with us on WhatsApp",
-          href: `https://wa.me/${WHATSAPP.replace(/\D/g, "")}`,
+          href: whatsappLink(DEFAULT_WHATSAPP_MESSAGE),
           icon: MessageCircle,
         },
       ]
@@ -79,7 +86,7 @@ const CONTACT_ITEMS = [
         {
           label: "Phone",
           value: PHONE,
-          href: `tel:${PHONE.replace(/[^+\d]/g, "")}`,
+          href: PHONE_TEL,
           icon: Phone,
         },
       ]
@@ -165,7 +172,7 @@ export default function ContactPageClient() {
         <div className="absolute inset-0">
 
           <Image
-            src="/images/contact/contact-hero.png"
+            src="/images/contact/contact-hero.webp"
             alt="African professionals customer support meeting"
             fill
             priority

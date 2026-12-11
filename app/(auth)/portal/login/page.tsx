@@ -130,7 +130,7 @@ export default async function PortalLoginPage({
       <div className="absolute inset-0">
 
         <Image
-          src="/images/auth/login-hero.png"
+          src="/images/auth/login-hero.webp"
           alt="Professional business portal login"
           fill
           priority
