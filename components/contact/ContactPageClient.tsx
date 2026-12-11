@@ -8,6 +8,7 @@ import {
   WHATSAPP_DIGITS,
   whatsappLink,
   DEFAULT_WHATSAPP_MESSAGE,
+  ADDRESS,
 } from "@/lib/contact";
 import { useState } from "react";
 import Link from "next/link";
@@ -61,7 +62,7 @@ const CONTACT_ITEMS = [
   },
   {
     label: "Location",
-    value: "Harare, Zimbabwe",
+    value: ADDRESS ? `${ADDRESS}, Harare, Zimbabwe` : "Harare, Zimbabwe",
     href: null,
     icon: MapPin,
   },

@@ -20,3 +20,8 @@ export function whatsappLink(message?: string): string {
 
 export const DEFAULT_WHATSAPP_MESSAGE =
   "Hello Premasse, I'd like help with a service.";
+
+// Optional street address. Set NEXT_PUBLIC_ADDRESS in Vercel (e.g.
+// "12 Example Street, Avondale, Harare") once you have a real office address.
+// Nothing address-related is shown until it is set.
+export const ADDRESS = process.env.NEXT_PUBLIC_ADDRESS?.trim() || "";

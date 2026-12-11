@@ -12,6 +12,7 @@ import {
   PHONE_TEL,
   whatsappLink,
   DEFAULT_WHATSAPP_MESSAGE,
+  ADDRESS,
 } from "@/lib/contact";
 import Logo from "@/components/layout/Logo";
 
@@ -168,7 +169,7 @@ export default function Footer() {
                     </p>
 
                     <p className="text-white/55 text-sm leading-relaxed">
-                      Harare, Zimbabwe
+                      {ADDRESS ? `${ADDRESS}, ` : ""}Harare, Zimbabwe
                     </p>
                   </div>
                 </div>

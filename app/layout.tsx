@@ -2,7 +2,7 @@
 // Root layout with comprehensive SEO metadata.
 // Includes Open Graph, Twitter cards, canonical URLs, and JSON-LD structured data.
 
-import { PHONE_DISPLAY } from "@/lib/contact";
+import { PHONE_DISPLAY, ADDRESS } from "@/lib/contact";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
@@ -120,6 +120,7 @@ const structuredData = {
   },
   address: {
     "@type":           "PostalAddress",
+    ...(ADDRESS ? { streetAddress: ADDRESS } : {}),
     addressLocality:   "Harare",
     addressRegion:     "Harare",
     addressCountry:    "ZW",

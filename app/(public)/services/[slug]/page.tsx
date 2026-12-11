@@ -6,11 +6,15 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ServiceCategory } from "@prisma/client";
+import { getServiceContent } from "@/lib/service-content";
 import {
   ArrowUpRight,
   CheckCircle2,
+  Clock3,
+  MessageSquareText,
   ShieldCheck,
   Sparkles,
+  Wallet,
 } from "lucide-react";
 
 const SITE_URL =
@@ -411,11 +415,19 @@ export default async function ServiceDetailPage({
     SEO_CONFIG[service.category] ||
     SEO_CONFIG.TAX_ACCOUNTING;
 
+  // Service-specific content (document checklist, FAQs, timeline) takes
+  // priority; category-level copy is only a fallback for services without any.
+  const content = getServiceContent(service.slug);
+
   const preparations =
-    WHAT_TO_PREPARE[service.category] ?? [];
+    content?.documents ??
+    WHAT_TO_PREPARE[service.category] ??
+    [];
 
   const faqs =
-    FAQS[service.category] ?? [];
+    content?.faqs ??
+    FAQS[service.category] ??
+    [];
 
   const categoryImage =
     CATEGORY_IMAGES[service.category] ||
@@ -566,11 +578,11 @@ export default async function ServiceDetailPage({
       <h1
         className="font-display text-white leading-[0.95] mb-8"
         style={{
-          fontSize: "clamp(3.2rem, 6vw, 6.4rem)",
-          letterSpacing: "-0.05em",
+          fontSize: "clamp(2.4rem, 5vw, 5rem)",
+          letterSpacing: "-0.04em",
         }}
       >
-        {seo.h1}
+        {service.name}
       </h1>
 
       {/* Description */}
@@ -621,6 +633,46 @@ export default async function ServiceDetailPage({
             {/* LEFT */}
             <div className="space-y-8">
 
+              {/* At a glance */}
+              <GlassPanel>
+                <SectionLabel title="At a glance" />
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                    <MessageSquareText className="mb-3 h-5 w-5 text-[#C9A84C]" />
+                    <p className="mb-1 text-xs uppercase tracking-[0.18em] text-white/40">
+                      Response
+                    </p>
+                    <p className="text-white/80">
+                      Within one business day
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                    <Clock3 className="mb-3 h-5 w-5 text-[#C9A84C]" />
+                    <p className="mb-1 text-xs uppercase tracking-[0.18em] text-white/40">
+                      Timeline
+                    </p>
+                    <p className="text-white/80">
+                      {content?.turnaround ??
+                        "Agreed in your quote"}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                    <Wallet className="mb-3 h-5 w-5 text-[#C9A84C]" />
+                    <p className="mb-1 text-xs uppercase tracking-[0.18em] text-white/40">
+                      Price
+                    </p>
+                    <p className="text-white/80">
+                      {service.price
+                        ? `From $${service.price.toFixed(2)}`
+                        : "Get a quote"}
+                    </p>
+                  </div>
+                </div>
+              </GlassPanel>
+
               {/* About */}
               <GlassPanel>
                 <SectionLabel title="About this service" />
@@ -634,6 +686,12 @@ export default async function ServiceDetailPage({
               {preparations.length > 0 && (
                 <GlassPanel>
                   <SectionLabel title="What to prepare" />
+
+                  <p className="mb-6 text-sm leading-relaxed text-white/50">
+                    Not sure what you have? Send what you can and we will tell
+                    you what is missing. Exact requirements can vary, so we
+                    confirm the final list when we review your request.
+                  </p>
 
                   <div className="space-y-5">
                     {preparations.map(
@@ -794,6 +852,19 @@ export default async function ServiceDetailPage({
 
                       <p className="text-white/35 text-xs mt-2">
                         Final quotation provided after review
+                      </p>
+                    </div>
+                  )}
+
+                  {!service.price && (
+                    <div className="mt-8 pt-6 border-t border-white/10">
+                      <p className="text-[#C9A84C] text-2xl font-semibold">
+                        Get a quote
+                      </p>
+
+                      <p className="text-white/35 text-xs mt-2">
+                        Tell us what you need and we will confirm the
+                        price after reviewing your request
                       </p>
                     </div>
                   )}
